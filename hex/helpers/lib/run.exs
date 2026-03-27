@@ -6,6 +6,7 @@ defmodule DependencyHelper do
     |> case do
       {output, 0} ->
         output = try_decode(output)
+
         if output =~ "No authenticated organization found" do
           {:error, output}
         else
