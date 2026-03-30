@@ -140,7 +140,7 @@ module Dependabot
           end
 
           # Try PEP 621 array format (e.g., dependencies = ["django==5.0.0"])
-          pep621_regex = pep621_declaration_regex(dep, old_req)
+          pep621_regex = pep621_declaration_regex(dep, old_req, old_r)
           pep621_match = content.match(pep621_regex)
           if pep621_match
             declaration = pep621_match[:declaration]
@@ -383,15 +383,21 @@ module Dependabot
           /tool\.poetry\.#{old_req[:groups].first}\.#{escape(dep)}\](?:\r?\n).*?\s*version\s* =.*?(?:\r?\n)/m
         end
 
-        sig { params(dep: Dependabot::Dependency, old_req: String).returns(Regexp) }
-        def pep621_declaration_regex(dep, old_req)
-          /(?<declaration>["']#{escape(dep)}#{extras_pattern(dep)}#{Regexp.escape(old_req)}["'])/mi
+        sig do
+          params(dep: Dependabot::Dependency, old_req: String, old_req_hash: T::Hash[Symbol, T.untyped]).returns(Regexp)
+        end
+        def pep621_declaration_regex(dep, old_req, old_req_hash)
+          /(?<declaration>["']#{escape(dep)}#{extras_pattern(dep, old_req_hash)}#{Regexp.escape(old_req)}["'])/mi
         end
 
         # Reconstructs extras from metadata for PEP 621 regex matching.
-        sig { params(dep: Dependabot::Dependency).returns(String) }
-        def extras_pattern(dep)
-          extras_str = dep.metadata[:extras]
+        # Reads extras from the requirement-level metadata so that each
+        # requirement retains its own extras even after DependencySet merging.
+        # Falls back to dependency-level metadata for backward compatibility.
+        sig { params(dep: Dependabot::Dependency, req: T::Hash[Symbol, T.untyped]).returns(String) }
+        def extras_pattern(dep, req)
+          extras_str = req.dig(:metadata, :extras)
+          extras_str = dep.metadata[:extras] unless extras_str.is_a?(String) && !extras_str.empty?
           return "" unless extras_str.is_a?(String) && !extras_str.empty?
 
           "\\[" + extras_str.split(",").map { |e| Regexp.escape(e.strip) }.join(",\\s*") + "\\]"

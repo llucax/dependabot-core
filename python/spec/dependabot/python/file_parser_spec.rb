@@ -235,7 +235,8 @@ RSpec.describe Dependabot::Python::FileParser do
               requirement: "==2.6.1",
               file: "requirements.txt",
               groups: ["dependencies"],
-              source: nil
+              source: nil,
+              metadata: { extras: "bar,foo" }
             }]
           )
           expect(dependency.metadata[:extras]).to eq("bar,foo")
@@ -812,7 +813,8 @@ RSpec.describe Dependabot::Python::FileParser do
               requirement: "==0.10.0",
               file: "more_requirements.txt",
               groups: ["dependencies"],
-              source: nil
+              source: nil,
+              metadata: { extras: "redis" }
             }],
             package_manager: "pip",
             metadata: { extras: "redis" }
@@ -1074,7 +1076,8 @@ RSpec.describe Dependabot::Python::FileParser do
                 requirement: "==2.12.*",
                 file: "setup.py",
                 groups: ["install_requires"],
-                source: nil
+                source: nil,
+                metadata: { extras: "security" }
               }]
             )
             expect(dependency.metadata[:extras]).to eq("security")
@@ -1161,7 +1164,8 @@ RSpec.describe Dependabot::Python::FileParser do
                 requirement: "==2.12.*",
                 file: "setup.cfg",
                 groups: ["install_requires"],
-                source: nil
+                source: nil,
+                metadata: { extras: "security" }
               }]
             )
             expect(dependency.metadata[:extras]).to eq("security")

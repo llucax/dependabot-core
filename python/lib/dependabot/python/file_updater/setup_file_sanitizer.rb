@@ -64,7 +64,7 @@ module Dependabot
               next unless first[:groups]
                           .include?("install_requires")
 
-              name_with_extras(dep) + first[:requirement].to_s
+              name_with_extras(dep, first) + first[:requirement].to_s
             end
         end
 
@@ -76,7 +76,7 @@ module Dependabot
               next unless first[:groups]
                           .include?("setup_requires")
 
-              name_with_extras(dep) + first[:requirement].to_s
+              name_with_extras(dep, first) + first[:requirement].to_s
             end
         end
 
@@ -92,7 +92,7 @@ module Dependabot
 
                   hash[group.split(":").last] ||= []
                   hash[group.split(":").last] <<
-                    (name_with_extras(dep) + first[:requirement].to_s)
+                    (name_with_extras(dep, first) + first[:requirement].to_s)
                 end
               end
 
@@ -100,10 +100,17 @@ module Dependabot
             end
         end
 
-        # Reconstruct dependency name with extras from metadata.
-        sig { params(dep: Dependabot::Dependency).returns(String) }
-        def name_with_extras(dep)
-          extras_str = dep.metadata[:extras]
+        # Reconstruct dependency name with extras from requirement metadata.
+        # Falls back to dependency-level metadata for backward compatibility.
+        sig do
+          params(
+            dep: Dependabot::Dependency,
+            req: T::Hash[Symbol, T.untyped]
+          ).returns(String)
+        end
+        def name_with_extras(dep, req)
+          extras_str = req.dig(:metadata, :extras)
+          extras_str = dep.metadata[:extras] unless extras_str.is_a?(String) && !extras_str.empty?
           return dep.name unless extras_str.is_a?(String) && !extras_str.empty?
 
           "#{dep.name}[#{extras_str}]"

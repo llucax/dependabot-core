@@ -763,6 +763,59 @@ RSpec.describe Dependabot::Python::FileUpdater::PoetryFileUpdater do
         end
       end
 
+      context "with same package having different extras in PEP 621 format" do
+        let(:pyproject_fixture_name) { "pep621_multi_extras.toml" }
+        let(:dependency_name) { "frequenz-repo-config" }
+        let(:dependency) do
+          Dependabot::Dependency.new(
+            name: "frequenz-repo-config",
+            version: "0.10.1",
+            previous_version: "0.10.0",
+            package_manager: "pip",
+            requirements: [
+              {
+                requirement: ">=0.10.1,<0.11.0",
+                file: "pyproject.toml",
+                source: nil,
+                groups: ["dependencies"],
+                metadata: { extras: "opt1" }
+              },
+              {
+                requirement: ">=0.10.1,<0.11.0",
+                file: "pyproject.toml",
+                source: nil,
+                groups: ["dependencies"],
+                metadata: { extras: "opt2" }
+              }
+            ],
+            previous_requirements: [
+              {
+                requirement: ">=0.10.0,<0.11.0",
+                file: "pyproject.toml",
+                source: nil,
+                groups: ["dependencies"],
+                metadata: { extras: "opt1" }
+              },
+              {
+                requirement: ">=0.10.0,<0.11.0",
+                file: "pyproject.toml",
+                source: nil,
+                groups: ["dependencies"],
+                metadata: { extras: "opt2" }
+              }
+            ]
+          )
+        end
+
+        it "updates both extras declarations in the pyproject.toml" do
+          expect(updated_files.map(&:name)).to eq(%w(pyproject.toml))
+
+          updated_pyproject = updated_files.find { |f| f.name == "pyproject.toml" }
+          expect(updated_pyproject.content).to include('"frequenz-repo-config[opt1]>=0.10.1,<0.11.0"')
+          expect(updated_pyproject.content).to include('"frequenz-repo-config[opt2]>=0.10.1,<0.11.0"')
+        end
+      end
+
       context "when the requirement has not changed" do
         let(:pyproject_fixture_name) { "caret_version.toml" }
         let(:dependency) do

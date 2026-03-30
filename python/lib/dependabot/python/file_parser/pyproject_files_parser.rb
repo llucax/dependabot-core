@@ -95,18 +95,26 @@ module Dependabot
             # Poetry manages its own build system dependencies
             next if using_poetry? && dep["requirement_type"] == "build-system.requires"
 
+            extras = extras_metadata(dep["extras"])
+
+            req_hash = {
+              requirement: dep["requirement"],
+              file: Pathname.new(dep["file"]).cleanpath.to_path,
+              source: nil,
+              groups: [dep["requirement_type"]].compact
+            }
+            req_hash[:metadata] = extras unless extras.empty?
+
             dependencies <<
               Dependency.new(
                 name: normalise(dep["name"]),
                 version: dep["version"]&.include?("*") ? nil : dep["version"],
-                requirements: [{
-                  requirement: dep["requirement"],
-                  file: Pathname.new(dep["file"]).cleanpath.to_path,
-                  source: nil,
-                  groups: [dep["requirement_type"]].compact
-                }],
+                requirements: [req_hash],
                 package_manager: "pip",
-                metadata: extras_metadata(dep["extras"])
+                # Extras are also stored per-requirement in :metadata for
+                # accurate matching after DependencySet merging. The dep-level
+                # copy is kept for backward compatibility with other consumers.
+                metadata: extras
               )
           end
 

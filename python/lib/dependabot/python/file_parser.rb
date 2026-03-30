@@ -277,15 +277,18 @@ module Dependabot
           version = dep["version"]
           original_file = get_original_file(file)
 
+          extras = extras_metadata(dep["extras"])
           requirements =
             if original_file && pip_compile_file_matcher.lockfile_for_pip_compile_file?(original_file) then []
             else
-              [{
+              req_hash = {
                 requirement: dep["requirement"],
                 file: Pathname.new(file).cleanpath.to_path,
                 source: nil,
                 groups: group_from_filename(file)
-              }]
+              }
+              req_hash[:metadata] = extras unless extras.empty?
+              [req_hash]
             end
 
           # PyYAML < 6.0 will cause `pip-compile` to fail due to incompatibility with Cython 3. Workaround it.
@@ -297,7 +300,10 @@ module Dependabot
               version: version&.include?("*") ? nil : version,
               requirements: requirements,
               package_manager: "pip",
-              metadata: extras_metadata(dep["extras"])
+              # Extras are also stored per-requirement in :metadata for
+              # accurate matching after DependencySet merging. The dep-level
+              # copy is kept for backward compatibility with other consumers.
+              metadata: extras
             )
         end
         dependencies
